@@ -1,45 +1,52 @@
-@import url("https://fonts.googleapis.com/css2?family=Outfit:wght@100..900&family=Urbanist:ital,wght@0,100..900;1,100..900&display=swap");
 @import "tailwindcss";
 
+@font-face {
+  font-family: "Gilroy";
+  src: url("./assets/fonts/Gilroy-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "PolySans Bulky";
+  src: url("./assets/fonts/PolySans.ttf") format("truetype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
 @theme {
-    --color-bg: #fafafa;
-    --color-text: #111111;
-    --font-sans: "Outfit", sans-serif;
-    --font-serif: "Urbanist", sans-serif;
+  --font-sans: "Gilroy", Arial, sans-serif;
+  --font-heading: "PolySans Bulky", "Gilroy", Arial, sans-serif;
 }
 
-* {
+@layer base {
+  * {
+    margin: 0;
+    padding: 0;
     box-sizing: border-box;
-}
+  }
 
-html {
-    scroll-behavior: smooth;
-}
-
-body {
-    background-color: var(--color-bg);
-    color: var(--color-text);
+  body {
     font-family: var(--font-sans);
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-}
+    background: #f5f7fa;
+    color: #1f2937;
+  }
 
-button {
-    cursor: pointer;
-}
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: var(--font-heading);
+  }
 
-/* Custom scrollbar */
-::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
-}
-::-webkit-scrollbar-track {
-    background: transparent;
-}
-::-webkit-scrollbar-thumb {
-    background: #ddd;
-    border-radius: 99px;
-}
-::-webkit-scrollbar-thumb:hover {
-    background: #bbb;
+  button,
+  input,
+  textarea,
+  select {
+    font: inherit;
+  }
 }

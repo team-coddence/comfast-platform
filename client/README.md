@@ -1,75 +1,106 @@
-# React + TypeScript + Vite
+# Comfast — client web
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Interface web de **Comfast**, plateforme de gestion et de planification de
+publications sur les réseaux sociaux (LinkedIn, Instagram, X…).
 
-Currently, two official plugins are available:
+## Stack
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+React 19 · TypeScript · Vite 8 · Tailwind CSS 4 · React Router 7 · Axios · lucide-react
 
-## React Compiler
+## Démarrage
 
-The React Compiler is enabled on this template. See [this documentation](https://react.dev/learn/react-compiler) for more information.
+Prérequis : Node.js 22 (Vite 8 demande au minimum Node 20.19).
 
-Note: This will impact Vite dev & build performances.
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```bash
+cd client
+npm install
+npm run dev
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+L'application tourne sur <http://localhost:3000>. Le serveur de dev écoute sur
+`0.0.0.0`, donc elle est aussi joignable depuis le réseau local.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+> Le backend (`server/`) utilise lui aussi le port 3000 par défaut. Pour lancer
+> les deux en même temps, changez `PORT` dans `server/.env`.
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+## Scripts
+
+| Commande          | Rôle                                                  |
+| ----------------- | ----------------------------------------------------- |
+| `npm run dev`     | Serveur de développement avec rechargement à chaud    |
+| `npm run build`   | Vérification TypeScript puis build de production (`dist/`) |
+| `npm run preview` | Sert le build de production en local                 |
+| `npm run lint`    | Analyse ESLint                                        |
+
+## Variables d'environnement
+
+| Variable       | Défaut | Rôle                          |
+| -------------- | ------ | ----------------------------- |
+| `VITE_API_URL` | `/api` | URL de base de l'API backend  |
+
+À définir dans un fichier `client/.env.local` (non versionné), par exemple :
+
+```bash
+VITE_API_URL=http://localhost:4000
 ```
+
+## Pages
+
+| Route            | Contenu                                                              |
+| ---------------- | -------------------------------------------------------------------- |
+| `/`              | Redirige vers `/dashboard`                                           |
+| `/dashboard`     | Tableau de bord : indicateurs, tableau des contenus, ajout de tâche  |
+| `/planificateur` | Calendrier de publication par grille horaire, création d'événements  |
+| `/analytics`     | À venir                                                              |
+| `/marketa-ai`    | À venir (assistant IA)                                               |
+| `/notifications` | À venir                                                              |
+
+## Structure
+
+```
+src/
+├── app/            # Composant racine et déclaration des routes (App.tsx)
+├── features/       # Un dossier par fonctionnalité : pages, composants, api, types
+│   ├── dashboard/
+│   ├── planificateur/
+│   ├── analytics/
+│   ├── marketa-ai/
+│   └── notifications/
+├── layouts/        # DashboardLayout, Sidebar, Header, menus et popups globaux
+├── components/ui/  # Composants réutilisables (Button, Modal, Avatar, Skeleton…)
+├── hooks/          # Hooks partagés entre plusieurs features
+├── lib/            # Configuration des librairies (instance Axios)
+├── utils/          # Fonctions utilitaires pures
+├── types/          # Types partagés
+└── assets/         # Polices, icônes, logos, images
+```
+
+Ce qui ne sert qu'à une fonctionnalité reste dans son dossier `features/<nom>/` ;
+ce qui est partagé va dans `components/ui/`, `hooks/` ou `utils/`.
+L'alias `@/` pointe vers `src/`.
+
+## État des données
+
+Le front n'est pas encore branché au backend. Les fichiers `features/*/api/*.api.ts`
+renvoient des données en mémoire, et le hook `useSimulatedLoading` simule un temps
+de chargement pour afficher les squelettes.
+
+Pour brancher une fonctionnalité, remplacez les fonctions de son fichier
+`*.api.ts` par de vrais appels via l'instance `api` de `src/lib/axios.ts`. Les
+composants ne dépendent que des signatures de ces fonctions.
+
+## Déploiement (Vercel)
+
+| Réglage          | Valeur          |
+| ---------------- | --------------- |
+| Root Directory   | `client`        |
+| Framework Preset | Vite            |
+| Build Command    | `npm run build` |
+| Output Directory | `dist`          |
+
+`vercel.json` redirige toutes les URL vers `index.html`, pour qu'un rechargement
+sur `/dashboard` ou `/planificateur` soit géré par React Router au lieu de
+renvoyer une 404.
+
+Une fois l'API déployée, ajoutez `VITE_API_URL` dans les variables
+d'environnement du projet Vercel.
