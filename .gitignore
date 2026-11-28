@@ -4,6 +4,9 @@ node_modules
 .env
 .env.*
 !.env.example
+# Client build-time settings: public values only (VITE_* ends up in the bundle).
+!client/.env.development
+!client/.env.production
 *.pem
 *.key
 *.p12
@@ -21,3 +24,6 @@ npm-debug.log*
 
 # Local tooling config — machine-specific, not shared.
 .claude/
+
+# Captures et journaux des vérifications navigateur (Playwright MCP).
+.playwright-mcp/
