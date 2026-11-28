@@ -104,6 +104,19 @@ const SERVICES: ServiceSpec[] = [
         vars: [{ name: "LEONARDO_API_KEY", secret: true }],
     },
     {
+        id: "smtp",
+        label: "SMTP (transactional e-mail)",
+        required: false,
+        disables: "e-mail delivery (verification, password reset, invitations) — links are logged instead",
+        // Only the host and sender are mandatory: a local relay (Mailpit,
+        // Postfix) often needs no credentials. SMTP_USER / SMTP_PASSWORD are
+        // read separately below.
+        vars: [
+            { name: "SMTP_HOST" },
+            { name: "EMAIL_FROM" },
+        ],
+    },
+    {
         id: "cloudinary",
         label: "Cloudinary (media hosting)",
         required: false,
@@ -162,6 +175,9 @@ const resolveService = (spec: ServiceSpec): ServiceStatus => {
 }
 
 const statuses: ServiceStatus[] = SERVICES.map(resolveService);
+// Optional credential outside the service spec (see the smtp entry above), so
+// it is registered with the redactor by hand.
+registerSecret(read("SMTP_PASSWORD"));
 const statusById = new Map(statuses.map((s) => [s.id, s]));
 
 /** True when every credential the service needs is present and well-formed. */
@@ -179,15 +195,15 @@ export const getServiceStatuses = (): ServiceStatus[] => statuses;
 export const env = {
     nodeEnv: NODE_ENV,
     isProduction,
-    port: Number(process.env.PORT) || 3000,
+    port: Number(process.env.PORT) || 4000,
 
     mongoUri: read("MONGODB_URI"),
     jwtSecret: read("JWT_SECRET"),
     zernioApiKey: read("ZERNIO_API_KEY"),
 
-    backendUrl: read("BACKEND_URL") || "http://localhost:3000",
+    backendUrl: read("BACKEND_URL") || "http://localhost:4000",
     // Comma-separated; doubles as the CORS allow-list.
-    frontendUrls: (read("FRONTEND_URL") || "http://localhost:5173")
+    frontendUrls: (read("FRONTEND_URL") || "http://localhost:3000")
         .split(",").map((u) => u.trim()).filter(Boolean),
 
     google: {
@@ -201,6 +217,23 @@ export const env = {
         apiKey: read("CLOUDINARY_API_KEY") || undefined,
         apiSecret: read("CLOUDINARY_API_SECRET") || undefined,
     },
+    smtp: {
+        host: read("SMTP_HOST") || undefined,
+        port: Number(read("SMTP_PORT")) || 587,
+        // Implicit TLS on 465; STARTTLS is negotiated automatically otherwise.
+        secure: read("SMTP_SECURE") === "true" || Number(read("SMTP_PORT")) === 465,
+        user: read("SMTP_USER") || undefined,
+        password: read("SMTP_PASSWORD") || undefined,
+        from: read("EMAIL_FROM") || undefined,
+    },
+
+    // Short-lived access JWT + long-lived rotating refresh token.
+    accessTokenTtl: read("ACCESS_TOKEN_TTL") || "15m",
+    refreshTokenTtlDays: Number(read("REFRESH_TOKEN_TTL_DAYS")) || 7,
+
+    // Number of reverse proxies in front of the API (host Nginx = 1). Needed so
+    // rate limits key on the real client IP rather than the proxy's.
+    trustProxy: Number(read("TRUST_PROXY")) || 0,
 } as const;
 
 /** First configured frontend origin — used for OAuth redirects. */

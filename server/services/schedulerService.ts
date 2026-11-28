@@ -5,6 +5,9 @@ import zernio from "../config/zernio.js";
 import { ActivityLog } from "../models/ActivityLog.js";
 import { logError } from "../utils/redact.js";
 import { ensureWorkspaceForUser } from "./workspaceService.js";
+import { notify } from "./notificationService.js";
+
+const postLabel = (post: any) => post.title || String(post.content ?? "").split("\n")[0].slice(0, 60);
 
 export const initScheduler = ()=>{
     cron.schedule("* * * * *", async ()=>{
@@ -85,11 +88,26 @@ export const initScheduler = ()=>{
                         description: `Published post to ${accounts.map((a) => a.platform).join(", ")} `,
                         relatedPost: post._id,
                     })
+
+                    await notify(post.user, {
+                        type: "post_published",
+                        title: "Publication en ligne",
+                        body: `« ${postLabel(post)} » a été publiée sur ${accounts.map((a) => a.platform).join(", ")}.`,
+                        link: "/dashboard",
+                        workspace: workspaceId,
+                    })
                     
                 } catch (err: any) {
                     logError(`Failed to publish post ${post._id}`, err?.response?.data || err);
                     post.status = "failed";
                     await post.save();
+                    await notify(post.user, {
+                        type: "post_failed",
+                        title: "Échec de publication",
+                        body: `« ${postLabel(post)} » n'a pas pu être publiée. Vérifiez vos comptes connectés puis replanifiez-la.`,
+                        link: "/dashboard",
+                        workspace: post.workspace,
+                    })
                 }
             }
             if(postsToPublish.length > 0){

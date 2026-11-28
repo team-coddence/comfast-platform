@@ -7,6 +7,8 @@ import { Invitation, INVITABLE_ROLES, type InvitableRole } from "../models/Invit
 import { WorkspaceMember } from "../models/WorkspaceMember.js";
 import { User } from "../models/User.js";
 import { primaryFrontendUrl } from "../config/env.js";
+import { sendInvitationEmail } from "../services/emailService.js";
+import { notify } from "../services/notificationService.js";
 
 const INVITE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -118,10 +120,11 @@ export const createInvitation = async (req: WorkspaceRequest, res: Response): Pr
         }
 
         await invitation.populate("invitedBy", "name email");
+        const { sent: emailSent } = await sendInvitationEmail(email, req.user.name, req.workspace.name, role, inviteUrlFor(token));
 
         // The raw token is returned exactly once, here. It is unrecoverable
         // afterwards by design — only its hash is stored.
-        res.status(201).json({ invitation: serialize(invitation), inviteUrl: inviteUrlFor(token) })
+        res.status(201).json({ invitation: serialize(invitation), inviteUrl: inviteUrlFor(token), emailSent })
     } catch (error: any) {
         res.status(500).json({ message: error?.message || "Server error" });
     }
@@ -155,7 +158,8 @@ export const resendInvitation = async (req: WorkspaceRequest, res: Response): Pr
         await invitation.save();
 
         await invitation.populate("invitedBy", "name email");
-        res.json({ invitation: serialize(invitation), inviteUrl: inviteUrlFor(token) })
+        const { sent: emailSent } = await sendInvitationEmail(invitation.email, req.user.name, req.workspace.name, invitation.role, inviteUrlFor(token));
+        res.json({ invitation: serialize(invitation), inviteUrl: inviteUrlFor(token), emailSent })
     } catch (error: any) {
         res.status(500).json({ message: error?.message || "Server error" });
     }
@@ -296,6 +300,14 @@ export const acceptInvitation = async (req: AuthRequest, res: Response): Promise
             },
             { upsert: true, returnDocument: 'after' }
         );
+
+        await notify(invitation.invitedBy, {
+            type: "invitation_accepted",
+            title: "Invitation acceptée",
+            body: `${req.user.name} a rejoint « ${(invitation.workspace as any).name} ».`,
+            link: "/settings/members",
+            workspace: invitation.workspace._id,
+        });
 
         res.json({
             workspace: { _id: invitation.workspace._id, name: (invitation.workspace as any).name, color: (invitation.workspace as any).color },

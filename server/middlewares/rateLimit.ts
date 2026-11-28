@@ -1,5 +1,6 @@
-import { Response, NextFunction } from "express";
-import { AuthRequest } from "./authMiddlewware.js";
+import { Request, Response, NextFunction } from "express";
+import type { AuthRequest } from "./authMiddlewware.js";
+import { sendError } from "../utils/apiError.js";
 
 // Endpoints that spend third-party API credits need a ceiling. Without one, a
 // single authenticated account can drain the Gemini / Leonardo / Cloudinary
@@ -19,16 +20,19 @@ interface RateLimitOptions {
     windowMs: number;
     max: number;
     message: string;
+    /** Defaults to the user id, falling back to the client IP. */
+    keyFor?: (req: AuthRequest) => string;
 }
 
-export const rateLimit = ({ windowMs, max, message }: RateLimitOptions) => {
+const userOrIp = (req: AuthRequest): string => req.user?._id?.toString() || req.ip || "unknown";
+
+export const rateLimit = ({ windowMs, max, message, keyFor = userOrIp }: RateLimitOptions) => {
     const buckets = new Map<string, Bucket>();
 
-    // Keyed on user id so one noisy user cannot lock out everyone behind the
-    // same NAT or proxy IP. Falls back to IP for unauthenticated routes.
-    const keyFor = (req: AuthRequest): string => req.user?._id?.toString() || req.ip || "unknown";
-
     return (req: AuthRequest, res: Response, next: NextFunction) => {
+        // Disabled under test so suites can hammer endpoints freely.
+        if (process.env.NODE_ENV === "test") { next(); return; }
+
         const now = Date.now();
         const key = keyFor(req);
         const bucket = buckets.get(key);
@@ -46,7 +50,7 @@ export const rateLimit = ({ windowMs, max, message }: RateLimitOptions) => {
         if (bucket.count >= max) {
             const retryAfter = Math.ceil((bucket.resetAt - now) / 1000);
             res.setHeader("Retry-After", String(retryAfter));
-            res.status(429).json({ message, retryAfter });
+            sendError(res, 429, "rate_limited", message, { retryAfter });
             return;
         }
 
@@ -59,5 +63,32 @@ export const rateLimit = ({ windowMs, max, message }: RateLimitOptions) => {
 export const aiGenerationLimiter = rateLimit({
     windowMs: 60 * 60 * 1000,
     max: 30,
-    message: "You have reached the hourly limit for AI generation. Please try again later.",
+    message: "Vous avez atteint la limite horaire de générations IA. Réessayez plus tard.",
+});
+
+/** Login, registration and password reset: 5 attempts per minute per IP. */
+export const authLimiter = rateLimit({
+    windowMs: 60 * 1000,
+    max: 5,
+    message: "Trop de tentatives. Patientez une minute avant de réessayer.",
+    keyFor: (req) => `auth:${req.ip}`,
+});
+
+/** Every request without a bearer token: 30 per minute per IP. */
+export const anonLimiter = (req: Request, res: Response, next: NextFunction) => {
+    if (req.headers.authorization) { next(); return; }
+    anonBucket(req, res, next);
+}
+const anonBucket = rateLimit({
+    windowMs: 60 * 1000,
+    max: 30,
+    message: "Trop de requêtes. Patientez un instant avant de réessayer.",
+    keyFor: (req) => `anon:${req.ip}`,
+});
+
+/** Authenticated requests: 120 per minute per user. Applied by `protect`. */
+export const userLimiter = rateLimit({
+    windowMs: 60 * 1000,
+    max: 120,
+    message: "Trop de requêtes. Patientez un instant avant de réessayer.",
 });

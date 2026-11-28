@@ -5,6 +5,9 @@ const postSchema = new mongoose.Schema({
     workspace: {type: mongoose.Schema.Types.ObjectId, ref: "Workspace", required: true, index: true},
     // The author. Display metadata only — never a query filter.
     user: {type: mongoose.Schema.Types.ObjectId, ref: "User", required: true},
+    // Short label shown in the dashboard and calendar. Optional: posts created
+    // before it existed fall back to the first line of `content`.
+    title: { type: String, trim: true, maxlength: 200 },
     content: { type: String, required: true },
     mediaUrl: { type: String },
     mediaType: { type: String, enum: ["image", "video"] },

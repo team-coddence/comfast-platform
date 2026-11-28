@@ -1,6 +1,7 @@
 import express from "express";
 import { protect } from "../middlewares/authMiddlewware.js";
 import { resolveWorkspace, requireRole } from "../middlewares/workspaceMiddleware.js";
+import { enforceQuota } from "../middlewares/quota.js";
 import {
     createWorkspaceHandler, deleteWorkspace, getWorkspace, getWorkspaces, updateWorkspace,
 } from "../controllers/workspaceController.js";
@@ -34,7 +35,7 @@ workspaceRouter.post('/:workspaceId/transfer-ownership', protect, resolveWorkspa
 
 // Invitations
 workspaceRouter.get('/:workspaceId/invitations', protect, resolveWorkspace, requireRole("admin"), getInvitations);
-workspaceRouter.post('/:workspaceId/invitations', protect, resolveWorkspace, requireRole("admin"), createInvitation);
+workspaceRouter.post('/:workspaceId/invitations', protect, resolveWorkspace, requireRole("admin"), enforceQuota("members"), createInvitation);
 workspaceRouter.post('/:workspaceId/invitations/:inviteId/resend', protect, resolveWorkspace, requireRole("admin"), resendInvitation);
 workspaceRouter.delete('/:workspaceId/invitations/:inviteId', protect, resolveWorkspace, requireRole("admin"), revokeInvitation);
 
