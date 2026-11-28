@@ -27,3 +27,7 @@ Dockerfile
 npm-debug.log*
 .DS_Store
 Thumbs.db
+
+# Test suite and its config: dev-only, never part of the runtime image.
+tests
+vitest.config.ts

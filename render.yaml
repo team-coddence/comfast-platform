@@ -1,0 +1,62 @@
+# Render Blueprint — API Comfast sur l'offre gratuite.
+# Render : New → Blueprint → choisir ce dépôt. Guide : docs/DEPLOIEMENT-GRATUIT.md
+#
+# L'instance gratuite s'endort après 15 min sans requête : un moniteur
+# (UptimeRobot, toutes les 5 min sur /api/health/) la garde éveillée pour que
+# le planificateur publie à l'heure.
+services:
+  - type: web
+    name: comfast-api
+    runtime: docker
+    plan: free
+    region: frankfurt
+    # Chemins relatifs à la racine du dépôt : l'image est construite depuis server/.
+    dockerfilePath: ./server/Dockerfile
+    dockerContext: ./server
+    healthCheckPath: /api/health/
+    autoDeploy: true
+    # Un push qui ne touche que le front ne reconstruit pas l'API.
+    buildFilter:
+      paths:
+        - server/**
+    envVars:
+      - key: NODE_ENV
+        value: production
+      # Render est le seul proxy devant l'API : les limites de débit voient l'IP réelle.
+      - key: TRUST_PROXY
+        value: "1"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: FRONTEND_URL
+        value: https://comfast-platform-clientapp.vercel.app
+      - key: MONGODB_URI
+        sync: false
+      - key: ZERNIO_API_KEY
+        sync: false
+      - key: ENABLED_PLATFORMS
+        sync: false
+      # Facultatifs : laissés vides, la fonctionnalité correspondante est désactivée.
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        value: "587"
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASSWORD
+        sync: false
+      - key: EMAIL_FROM
+        value: "Comfast <no-reply@comfast.app>"
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: LEONARDO_API_KEY
+        sync: false
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false

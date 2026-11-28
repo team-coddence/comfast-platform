@@ -201,7 +201,9 @@ export const env = {
     jwtSecret: read("JWT_SECRET"),
     zernioApiKey: read("ZERNIO_API_KEY"),
 
-    backendUrl: read("BACKEND_URL") || "http://localhost:4000",
+    // RENDER_EXTERNAL_URL is injected by Render, so the hosted API knows its
+    // public URL (OAuth callbacks) without extra configuration.
+    backendUrl: read("BACKEND_URL") || read("RENDER_EXTERNAL_URL") || "http://localhost:4000",
     // Comma-separated; doubles as the CORS allow-list.
     frontendUrls: (read("FRONTEND_URL") || "http://localhost:3000")
         .split(",").map((u) => u.trim()).filter(Boolean),
