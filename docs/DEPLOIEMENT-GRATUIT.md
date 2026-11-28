@@ -29,18 +29,12 @@ au moment de la rédaction (nov. 2026) — vérifiez sur chaque site.
    mongodb+srv://comfast:MOT_DE_PASSE@cluster0.xxxxx.mongodb.net/comfast?retryWrites=true&w=majority
    ```
 
-## 2. Initialiser la base (depuis votre ordinateur)
+## 2. Compte super-admin
 
-Crée les offres et le compte super-admin (sans données de démonstration) :
-
-```bash
-cd server
-NODE_ENV=production \
-MONGODB_URI="mongodb+srv://comfast:MOT_DE_PASSE@cluster0.xxxxx.mongodb.net/comfast?retryWrites=true&w=majority" \
-SEED_ADMIN_EMAIL="vous@votre-domaine.com" \
-SEED_ADMIN_PASSWORD="UnMotDePasseSolide2026" \
-npm run seed
-```
+Rien à lancer : au démarrage, l'API crée les offres et, si les variables
+`SEED_ADMIN_EMAIL` et `SEED_ADMIN_PASSWORD` sont définies sur Render (étape 3),
+le compte super-admin. Un compte existant n'est jamais modifié (son mot de passe
+reste celui choisi au départ).
 
 ## 3. API — Render
 
@@ -55,6 +49,7 @@ npm run seed
    | `MONGODB_URI` | l'URI Atlas de l'étape 1 |
    | `ZERNIO_API_KEY` | la clé Zernio (la même que dans `server/.env`) |
    | `ENABLED_PLATFORMS` | vide (tous les réseaux) ou ex. `linkedin,instagram,facebook` |
+   | `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD` | identifiants du super-admin (8 caractères, une lettre et un chiffre minimum) |
    | `SMTP_HOST`, `SMTP_USER`, `SMTP_PASSWORD` | votre SMTP (facultatif) |
    | `GEMINI_API_KEY`, `LEONARDO_API_KEY`, `CLOUDINARY_*`, `GOOGLE_*` | facultatifs |
 

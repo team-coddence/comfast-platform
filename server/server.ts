@@ -5,6 +5,7 @@ import connectDB from "./config/db.js";
 import { createApp } from "./app.js";
 import { initScheduler } from "./services/schedulerService.js";
 import { ensureDefaultPlans } from "./services/subscriptionService.js";
+import { ensureSuperAdminFromEnv } from "./services/bootstrapService.js";
 import { logError } from "./utils/redact.js";
 
 // First statement to run after the imports resolve: exits the process on a
@@ -20,6 +21,7 @@ try {
 } catch (error) {
     logError("Seeding default plans failed", error);
 }
+await ensureSuperAdminFromEnv();
 
 const app = createApp();
 

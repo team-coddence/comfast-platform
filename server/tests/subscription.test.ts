@@ -128,3 +128,24 @@ describe("back-office super-admin", () => {
         expect(res.body.error.code).toBe("smtp_not_configured");
     });
 });
+
+describe("super-admin au démarrage", () => {
+    it("crée le compte depuis SEED_ADMIN_EMAIL / SEED_ADMIN_PASSWORD, sans toucher un compte existant", async () => {
+        const { ensureSuperAdminFromEnv } = await import("../services/bootstrapService.js");
+        process.env.SEED_ADMIN_EMAIL = "Boot@Test.Comfast.app";
+        process.env.SEED_ADMIN_PASSWORD = "Bootstrap2026";
+        await ensureSuperAdminFromEnv();
+
+        const login = await request(ctx.app).post("/api/v1/auth/login").send({ email: "boot@test.comfast.app", password: "Bootstrap2026" });
+        expect(login.status).toBe(200);
+        expect(login.body.user.role).toBe("superadmin");
+
+        // A second boot with another password does not reset the existing one.
+        process.env.SEED_ADMIN_PASSWORD = "Autre2026xx";
+        await ensureSuperAdminFromEnv();
+        expect((await request(ctx.app).post("/api/v1/auth/login").send({ email: "boot@test.comfast.app", password: "Bootstrap2026" })).status).toBe(200);
+
+        delete process.env.SEED_ADMIN_EMAIL;
+        delete process.env.SEED_ADMIN_PASSWORD;
+    });
+});
