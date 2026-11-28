@@ -11,12 +11,12 @@ export interface TestContext {
     stop: () => Promise<void>;
 }
 
-export const startTestApp = async (): Promise<TestContext> => {
+export const startTestApp = async ({ zernio = true }: { zernio?: boolean } = {}): Promise<TestContext> => {
     const mongo = await MongoMemoryServer.create();
     process.env.NODE_ENV = "test";
     process.env.MONGODB_URI = mongo.getUri("comfast-test");
     process.env.JWT_SECRET = "test-jwt-secret-0123456789-abcdefghijklmnopqrstuvwxyz";
-    process.env.ZERNIO_API_KEY = "test-zernio-key";
+    process.env.ZERNIO_API_KEY = zernio ? "test-zernio-key" : "";
     process.env.FRONTEND_URL = "http://localhost:3000";
     // Never send real e-mail from tests, whatever server/.env says.
     process.env.SMTP_HOST = "";

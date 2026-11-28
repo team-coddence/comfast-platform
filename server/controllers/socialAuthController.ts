@@ -1,5 +1,5 @@
 import { Response } from "express";
-import zernio from "../config/zernio.js";
+import zernio, { ZernioNotConfiguredError } from "../config/zernio.js";
 import { Account } from "../models/Account.js";
 import { WorkspaceRequest } from "../middlewares/workspaceMiddleware.js";
 import { getOrCreateZernioProfile } from "../services/workspaceService.js";
@@ -14,6 +14,15 @@ const isPaymentRequiredError = (error: any): boolean => {
 }
 
 const respondWithZernioError = (res: Response, error: any) => {
+    if (error instanceof ZernioNotConfiguredError) {
+        res.status(503).json({
+            error: {
+                code: "publishing_not_configured",
+                message: "La connexion des comptes sociaux n'est pas encore configurée sur ce serveur (clé Zernio manquante). Contactez l'administrateur.",
+            },
+        });
+        return;
+    }
     if (isPaymentRequiredError(error)) {
         res.status(402).json({
             code: "PAYMENT_REQUIRED",

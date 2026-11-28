@@ -1,7 +1,7 @@
 import cron from "node-cron";
 import { Post } from "../models/Post.js";
 import { Account } from "../models/Account.js";
-import zernio from "../config/zernio.js";
+import zernio, { isZernioConfigured } from "../config/zernio.js";
 import { ActivityLog } from "../models/ActivityLog.js";
 import { logError } from "../utils/redact.js";
 import { ensureWorkspaceForUser } from "./workspaceService.js";
@@ -10,6 +10,12 @@ import { notify } from "./notificationService.js";
 const postLabel = (post: any) => post.title || String(post.content ?? "").split("\n")[0].slice(0, 60);
 
 export const initScheduler = ()=>{
+    if(!isZernioConfigured()){
+        // Nothing could be published: leave scheduled posts untouched rather
+        // than marking every one of them failed. They go out once a key is set.
+        console.warn("[scheduler] Zernio is not configured — automatic publishing is paused.");
+        return;
+    }
     cron.schedule("* * * * *", async ()=>{
         try {
             const now = new Date();

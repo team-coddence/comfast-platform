@@ -76,7 +76,8 @@ const SERVICES: ServiceSpec[] = [
     {
         id: "zernio",
         label: "Zernio (social publishing)",
-        required: true,
+        required: false,
+        disables: "connecting social accounts and automatic publishing",
         vars: [{ name: "ZERNIO_API_KEY", secret: true }],
     },
     {
@@ -189,7 +190,8 @@ export const getServiceStatuses = (): ServiceStatus[] => statuses;
 // --- Typed accessors ---------------------------------------------------------
 //
 // Required credentials are non-optional strings because `assertEnvironment()`
-// has already proven they exist. Optional ones are `string | undefined`, which
+// has already proven they exist. `zernioApiKey` is the exception: optional,
+// it is only read through config/zernio.ts, which checks it first. Optional ones are `string | undefined`, which
 // forces call sites to handle the not-configured case.
 
 export const env = {
