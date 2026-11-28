@@ -6,10 +6,10 @@
 # le planificateur publie à l'heure.
 services:
   - type: web
-    name: comfast-api
+    name: comfast-platform
     runtime: docker
     plan: free
-    region: frankfurt
+    region: oregon
     # Chemins relatifs à la racine du dépôt : l'image est construite depuis server/.
     dockerfilePath: ./server/Dockerfile
     dockerContext: ./server

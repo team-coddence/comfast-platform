@@ -15,7 +15,7 @@ au moment de la rédaction (nov. 2026) — vérifiez sur chaque site.
 ## 1. Base de données — MongoDB Atlas
 
 1. Créez un compte sur <https://www.mongodb.com/cloud/atlas/register>.
-2. **Create cluster** → **Free** → fournisseur **AWS**, région **Frankfurt (eu-central-1)**
+2. **Create cluster** → **Free** → fournisseur **AWS**, région **Oregon (us-west-2)**
    (la même que l'API sur Render) → *Create*.
 3. **Database Access** → *Add new database user* :
    - identifiant : `comfast`
@@ -47,7 +47,7 @@ npm run seed
 1. Créez un compte sur <https://render.com> avec **GitHub**, et autorisez l'accès
    au dépôt `asidev7/comfast-platform`.
 2. **New → Blueprint** → choisissez le dépôt, branche `main`. Render lit
-   [`render.yaml`](../render.yaml) et propose le service `comfast-api`.
+   [`render.yaml`](../render.yaml) et propose le service `comfast-platform`.
 3. Renseignez les variables demandées :
 
    | Variable | Valeur |
@@ -62,8 +62,8 @@ npm run seed
    `TRUST_PROXY` sont déjà remplis. L'URL publique de l'API (`BACKEND_URL`) est
    fournie par Render (`RENDER_EXTERNAL_URL`).
 4. **Apply**. Le premier build prend environ 5 minutes. Notez l'adresse du
-   service, par ex. `https://comfast-api-xxxx.onrender.com`, puis vérifiez :
-   `https://comfast-api-xxxx.onrender.com/api/health/` doit répondre
+   service, par ex. `https://comfast-platform.onrender.com`, puis vérifiez :
+   `https://comfast-platform.onrender.com/api/health/` doit répondre
    `{"status":"ok","db":"ok"}`.
 
 Chaque push sur `main` qui touche `server/` redéploie l'API automatiquement.
@@ -71,7 +71,7 @@ Chaque push sur `main` qui touche `server/` redéploie l'API automatiquement.
 ## 4. Garder l'API éveillée — UptimeRobot
 
 1. Compte gratuit sur <https://uptimerobot.com>.
-2. **New monitor** → *HTTP(s)* → URL `https://comfast-api-xxxx.onrender.com/api/health/`
+2. **New monitor** → *HTTP(s)* → URL `https://comfast-platform.onrender.com/api/health/`
    → intervalle **5 minutes** → *Create*.
 
 Bonus : vous recevez un e-mail si l'API tombe. Sans ce moniteur, l'API dort
@@ -82,7 +82,7 @@ après 15 minutes et les publications planifiées partent seulement au réveil.
 Dans `client/.env.production` :
 
 ```bash
-VITE_API_URL=https://comfast-api-xxxx.onrender.com/api/v1
+VITE_API_URL=https://comfast-platform.onrender.com/api/v1
 ```
 
 Commit + push sur `main` : Vercel reconstruit le front. (Ou, sans toucher au
@@ -92,7 +92,7 @@ puis *Redeploy*.)
 ## 6. Facultatif
 
 - **Connexion Google** : dans la console Google Cloud, ajoutez l'URI de
-  redirection `https://comfast-api-xxxx.onrender.com/api/auth/oauth/google/callback`
+  redirection `https://comfast-platform.onrender.com/api/auth/oauth/google/callback`
   et l'origine `https://comfast-platform-clientapp.vercel.app`.
 - **E-mails** : testez le SMTP depuis *Super-admin → Configuration*.
 - **Swagger** est désactivé en production (choix de sécurité) ; utilisez-le en local
