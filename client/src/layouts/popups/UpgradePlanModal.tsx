@@ -1,219 +1,143 @@
 import { useState } from "react";
-import { Check, X } from "lucide-react";
+import { Link } from "react-router-dom";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { CheckCircle2, X } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
-import avatarPlaceholder from "@/assets/avatar-placeholder.jpg";
-
-type Step = "plans" | "seats";
-type Seats = "solo" | "team";
-
-interface PriceRow {
-  label: string;
-  price: string;
-  dotClassName: string;
-}
-
-interface PlanConfig {
-  key: "starter" | "professional" | "organization";
-  name: string;
-  description: string;
-  badge?: string;
-  priceRows?: PriceRow[];
-  freeNote?: string;
-  cta: string;
-  ctaDisabled?: boolean;
-  ctaClassName: string;
-  features: string[];
-  footerLink?: string;
-}
-
-const PLANS: PlanConfig[] = [
-  {
-    key: "starter",
-    name: "Starter",
-    description: "Perfect for creators just getting started with social media automation.",
-    freeNote: "Free, but limited features",
-    cta: "Current plan",
-    ctaDisabled: true,
-    ctaClassName: "bg-[#01af3e] text-white",
-    features: ["2 social accounts", "10 scheduled posts/month", "AI content (5 credits/mo)", "Basic dashboard"],
-  },
-  {
-    key: "professional",
-    name: "Professional",
-    description: "Everything you need to grow and automate your social presence.",
-    badge: "Most popular",
-    priceRows: [
-      { label: "Full", price: "$16/mo", dotClassName: "bg-[#7c3aed]" },
-      { label: "Calendrier", price: "$3/mo", dotClassName: "bg-[#01af3e]" },
-    ],
-    cta: "Upgrade and choose seats",
-    ctaClassName: "bg-[#1070ff] text-white hover:bg-[#0d5fdb]",
-    features: ["Unlimited accounts", "Unlimited scheduling", "AI content (200 credits/mo)", "Priority support"],
-  },
-  {
-    key: "organization",
-    name: "Organization",
-    description: "For teams and agencies managing multiple brands at scale.",
-    priceRows: [
-      { label: "Full", price: "$55/mo", dotClassName: "bg-[#7c3aed]" },
-      { label: "Dev", price: "$25/mo", dotClassName: "bg-[#f59e0b]" },
-      { label: "Collab", price: "$5/mo", dotClassName: "bg-[#1070ff]" },
-    ],
-    cta: "Upgrade and choose seats",
-    ctaClassName: "bg-[#1070ff] text-white hover:bg-[#0d5fdb]",
-    features: ["Everything in Pro", "5 team members", "Unlimited AI credits", "Dedicated support"],
-    footerLink: "Or, contact sales",
-  },
-];
+import { Button } from "@/components/ui/Button";
+import { Skeleton } from "@/components/ui/Skeleton";
+import { ErrorState } from "@/components/shared/ErrorState";
+import { CycleToggle } from "@/features/subscription/CycleToggle";
+import { PlanCard } from "@/features/subscription/PlanCard";
+import { getSubscription, listPlans, requestSubscription } from "@/features/subscription/subscription.api";
+import { hasRole, useWorkspace } from "@/features/workspaces/useWorkspace";
+import { errorMessage } from "@/lib/axios";
+import { formatFCFA } from "@/lib/format";
+import type { Plan } from "@/types/api";
 
 interface UpgradePlanModalProps {
   onClose: () => void;
 }
 
+/** Choix d'une offre → confirmation → demande transmise à l'équipe Comfast, qui l'active après paiement. */
 export function UpgradePlanModal({ onClose }: UpgradePlanModalProps) {
-  const [step, setStep] = useState<Step>("plans");
-  const [seats, setSeats] = useState<Seats>("solo");
+  const queryClient = useQueryClient();
+  const { current } = useWorkspace();
+  const isAdmin = hasRole(current?.role, "admin");
+  const [cycle, setCycle] = useState<"monthly" | "yearly">("monthly");
+  const [selected, setSelected] = useState<Plan | null>(null);
 
-  const handleUpgrade = (plan: PlanConfig["key"]) => {
-    if (plan === "starter") return;
-    setStep("seats");
-  };
+  const plans = useQuery({ queryKey: ["plans"], queryFn: listPlans });
+  const overview = useQuery({ queryKey: ["subscription"], queryFn: getSubscription });
+  const request = useMutation({
+    mutationFn: (plan: Plan) => requestSubscription({ plan: plan.code, billingCycle: cycle }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["subscription"] }),
+  });
 
-  if (step === "seats") {
+  const closeButton = (
+    <button
+      type="button"
+      onClick={onClose}
+      aria-label="Fermer"
+      className="flex size-6 shrink-0 items-center justify-center rounded-full bg-gray-100 text-gray-500 hover:bg-gray-200"
+    >
+      <X className="size-3" />
+    </button>
+  );
+
+  if (selected) {
+    const price = cycle === "yearly" ? selected.priceYearly : selected.priceMonthly;
     return (
-      <Modal onClose={onClose} className="w-[560px] max-w-[95vw] overflow-hidden rounded-xl bg-white shadow-2xl">
+      <Modal onClose={onClose} label="Confirmer la demande" className="w-[560px] max-w-full overflow-hidden rounded-xl bg-white shadow-2xl">
         <div className="flex items-center justify-between px-5 pt-4">
-          <button type="button" onClick={() => setStep("plans")} className="text-[13px] text-gray-500 hover:text-gray-900">
-            Cancel
-          </button>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Fermer"
-            className="flex size-6 shrink-0 items-center justify-center rounded-full bg-gray-100 text-gray-500 hover:bg-gray-200"
-          >
-            <X className="size-3" />
-          </button>
+          {!request.isSuccess ? (
+            <button type="button" onClick={() => setSelected(null)} className="text-[13px] text-gray-500 hover:text-gray-900">
+              Retour
+            </button>
+          ) : (
+            <span />
+          )}
+          {closeButton}
         </div>
 
-        <div className="flex flex-col items-center gap-8 px-10 py-12">
-          <p className="text-center text-[18px] font-semibold text-gray-900">Who are you upgrading to a Professional plan?</p>
-
-          <div className="flex gap-4">
-            <button
-              type="button"
-              onClick={() => setSeats("solo")}
-              className={`flex w-[220px] flex-col items-center gap-3 rounded-xl border p-6 text-center transition-colors ${
-                seats === "solo" ? "border-gray-900" : "border-gray-200 hover:border-gray-300"
-              }`}
-            >
-              <img src={avatarPlaceholder} alt="" className="size-10 rounded-full object-cover" />
-              <div>
-                <p className="text-[13px] font-semibold text-gray-900">Just me</p>
-                <p className="text-[11px] text-gray-500">You can always invite people later</p>
-              </div>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setSeats("team")}
-              className={`flex w-[220px] flex-col items-center gap-3 rounded-xl border p-6 text-center transition-colors ${
-                seats === "team" ? "border-gray-900" : "border-gray-200 hover:border-gray-300"
-              }`}
-            >
-              <div className="flex items-center">
-                <img src={avatarPlaceholder} alt="" className="z-10 size-10 rounded-full border-2 border-white object-cover" />
-                {[0, 1, 2].map((index) => (
-                  <span
-                    key={index}
-                    className="-ml-2.5 flex size-10 shrink-0 items-center justify-center rounded-full border-2 border-dashed border-gray-300 bg-gray-50"
-                  />
-                ))}
-              </div>
-              <div>
-                <p className="text-[13px] font-semibold text-gray-900">Me and my team</p>
-                <p className="text-[11px] text-gray-500">Get seats for multiple people</p>
-              </div>
-            </button>
-          </div>
-
-          <button
-            type="button"
-            onClick={onClose}
-            className="w-full max-w-[380px] rounded-md bg-gray-900 py-2.5 text-[13px] font-semibold text-white hover:bg-gray-800"
-          >
-            Next: Seats and payment
-          </button>
+        <div className="flex flex-col items-center gap-6 px-5 py-8 text-center sm:px-10 sm:py-10">
+          {request.isSuccess ? (
+            <>
+              <CheckCircle2 className="size-10 text-[#01af3e]" />
+              <p className="text-[16px] font-semibold text-gray-900 sm:text-[18px]">Demande envoyée</p>
+              <p className="max-w-sm text-[13px] text-gray-500">{request.data.message}</p>
+              <Link to="/settings/billing" onClick={onClose} className="w-full max-w-[380px] rounded-md bg-gray-900 py-2.5 text-[13px] font-semibold text-white hover:bg-gray-800">
+                Voir mon abonnement
+              </Link>
+            </>
+          ) : (
+            <>
+              <p className="text-[16px] font-semibold text-gray-900 sm:text-[18px]">Passer à l'offre {selected.name} ?</p>
+              <p className="max-w-sm text-[13px] text-gray-500">
+                {formatFCFA(price)} / {cycle === "yearly" ? "an" : "mois"} pour « {current?.name} ». Après votre demande, l'équipe Comfast vous contacte pour le
+                paiement (Mobile Money ou virement), puis active l'offre.
+              </p>
+              <CycleToggle value={cycle} onChange={setCycle} />
+              {request.isError && <p role="alert" className="w-full max-w-[380px] rounded-md bg-red-50 px-3 py-2 text-[13px] text-red-700">{errorMessage(request.error)}</p>}
+              <Button variant="dark" onClick={() => request.mutate(selected)} loading={request.isPending} className="w-full max-w-[380px] py-2.5">
+                Envoyer la demande
+              </Button>
+            </>
+          )}
         </div>
       </Modal>
     );
   }
 
+  const currentCode = overview.data?.plan.code;
+  const pendingCode = overview.data?.pendingRequest?.plan.code;
+
   return (
-    <Modal onClose={onClose} className="w-[860px] max-w-[95vw] overflow-hidden rounded-xl bg-white shadow-2xl">
-      <div className="flex items-center justify-between px-6 pt-5">
-        <p className="text-[18px] font-semibold text-gray-900">Which plan and seats would you like?</p>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Fermer"
-          className="flex size-6 shrink-0 items-center justify-center rounded-full bg-gray-100 text-gray-500 hover:bg-gray-200"
-        >
-          <X className="size-3" />
-        </button>
+    <Modal onClose={onClose} label="Choisir une offre" className="w-[860px] max-w-full overflow-hidden rounded-xl bg-white shadow-2xl">
+      <div className="flex items-center justify-between gap-3 px-4 pt-5 sm:px-6">
+        <p className="text-[16px] font-semibold text-gray-900 sm:text-[18px]">Quelle offre souhaitez-vous ?</p>
+        {closeButton}
+      </div>
+      <div className="px-4 pt-4 sm:px-6">
+        <CycleToggle value={cycle} onChange={setCycle} />
+        {!isAdmin && <p className="mt-3 text-[12px] text-gray-500">Seuls les administrateurs de l'espace peuvent changer d'offre.</p>}
       </div>
 
-      <div className="grid grid-cols-3 gap-4 p-6">
-        {PLANS.map((plan) => (
-          <div key={plan.key} className="flex flex-col gap-4 rounded-xl border border-gray-200 p-4">
-            <div className="flex items-center gap-2">
-              <p className="text-[14px] font-semibold text-gray-900">{plan.name}</p>
-              {plan.badge && (
-                <span className="rounded-full bg-[#1070ff]/10 px-2 py-0.5 text-[10px] font-semibold text-[#1070ff]">
-                  {plan.badge}
-                </span>
-              )}
-            </div>
-            <p className="text-[12px] text-gray-500">{plan.description}</p>
-
-            {plan.freeNote && <p className="text-[12px] font-medium text-gray-400">{plan.freeNote}</p>}
-            {plan.priceRows && (
-              <div className="flex flex-col gap-2">
-                {plan.priceRows.map((row) => (
-                  <div key={row.label} className="flex items-center justify-between rounded-md bg-gray-50 px-2.5 py-1.5">
-                    <span className="flex items-center gap-1.5 text-[12px] font-medium text-gray-700">
-                      <span className={`size-2 rounded-full ${row.dotClassName}`} />
-                      {row.label}
-                    </span>
-                    <span className="text-[12px] text-gray-500">{row.price}</span>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            <button
-              type="button"
-              onClick={() => handleUpgrade(plan.key)}
-              disabled={plan.ctaDisabled}
-              className={`w-full rounded-md py-2 text-[13px] font-semibold disabled:opacity-70 ${plan.ctaClassName}`}
-            >
-              {plan.cta}
-            </button>
-            {plan.footerLink && (
-              <p className="-mt-2 text-center text-[11px] text-gray-400 underline">{plan.footerLink}</p>
-            )}
-
-            <div className="flex flex-col gap-2 border-t border-gray-100 pt-3">
-              {plan.features.map((feature) => (
-                <div key={feature} className="flex items-center gap-2 text-[12px] text-gray-600">
-                  <Check className="size-3.5 shrink-0 text-[#01af3e]" />
-                  {feature}
-                </div>
-              ))}
-            </div>
-          </div>
-        ))}
-      </div>
+      {plans.isPending ? (
+        <div className="grid grid-cols-1 gap-4 p-4 sm:p-6 md:grid-cols-3">
+          {Array.from({ length: 3 }).map((_, index) => <Skeleton key={index} className="h-[300px]" />)}
+        </div>
+      ) : plans.isError ? (
+        <div className="p-4 sm:p-6">
+          <ErrorState error={plans.error} onRetry={() => plans.refetch()} title="Impossible de charger les offres" />
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-4 p-4 sm:p-6 md:grid-cols-3">
+          {plans.data.map((plan) => {
+            const isCurrent = plan.code === currentCode;
+            const isPending = plan.code === pendingCode;
+            return (
+              <PlanCard
+                key={plan._id}
+                plan={plan}
+                cycle={cycle}
+                current={isCurrent}
+                action={
+                  <button
+                    type="button"
+                    onClick={() => setSelected(plan)}
+                    disabled={!isAdmin || isCurrent || isPending || plan.priceMonthly === 0}
+                    className={`w-full rounded-md py-2 text-[13px] font-semibold disabled:opacity-70 ${
+                      isCurrent ? "bg-[#01af3e] text-white" : plan.highlighted ? "bg-[#1070ff] text-white hover:bg-[#0d5fdb]" : "bg-gray-900 text-white hover:bg-gray-800"
+                    }`}
+                  >
+                    {isCurrent ? "Offre actuelle" : isPending ? "Demande envoyée" : plan.priceMonthly === 0 ? "Offre gratuite" : "Choisir cette offre"}
+                  </button>
+                }
+              />
+            );
+          })}
+        </div>
+      )}
     </Modal>
   );
 }

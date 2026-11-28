@@ -31,7 +31,8 @@ export function DiscoverMarketaAIPopover({ onLearnMore }: DiscoverMarketaAIPopov
   if (!open) return null;
 
   return (
-    <div className="absolute left-full top-0 z-20 ml-3 w-[260px] overflow-hidden rounded-xl border border-gray-200 bg-white shadow-xl">
+    // Dans le tiroir mobile, il n'y a pas de place à droite : on l'affiche sous l'entrée de menu.
+    <div className="absolute left-0 top-full z-20 mt-2 w-full overflow-hidden rounded-xl border border-gray-200 bg-white shadow-xl lg:left-full lg:top-0 lg:mt-0 lg:ml-3 lg:w-[260px]">
       <button
         type="button"
         onClick={dismiss}
@@ -48,12 +49,12 @@ export function DiscoverMarketaAIPopover({ onLearnMore }: DiscoverMarketaAIPopov
       <div className="flex flex-col gap-2 p-3.5">
         <span className="flex w-fit items-center gap-1 rounded-sm bg-[#1070ff] px-2 py-0.5">
           <Sparkles className="size-2.5 text-white" />
-          <span className="text-[8px] font-semibold uppercase text-white">New</span>
+          <span className="text-[8px] font-semibold uppercase text-white">Nouveau</span>
         </span>
-        <p className="text-[13px] font-semibold text-gray-900">Discover Marketa AI</p>
+        <p className="text-[13px] font-semibold text-gray-900">Découvrez Marketa AI</p>
         <p className="text-[12px] text-gray-500">
-          Use Marketa AI to automatically generate content, optimize your campaigns, and get smart recommendations
-          powered by artificial intelligence.
+          Avec Marketa AI, générez automatiquement vos contenus, optimisez vos campagnes et recevez des recommandations
+          intelligentes grâce à l'intelligence artificielle.
         </p>
         <div className="flex items-center justify-between pt-1">
           <button
@@ -64,14 +65,14 @@ export function DiscoverMarketaAIPopover({ onLearnMore }: DiscoverMarketaAIPopov
             }}
             className="text-[12px] font-medium text-[#1070ff] hover:underline"
           >
-            Learn more
+            En savoir plus
           </button>
           <button
             type="button"
             onClick={dismiss}
             className="rounded-md bg-[#1070ff] px-3 py-1.5 text-[12px] font-semibold text-white hover:bg-[#0d5fdb]"
           >
-            Got it
+            Compris
           </button>
         </div>
       </div>

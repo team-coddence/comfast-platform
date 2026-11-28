@@ -20,7 +20,7 @@ export function CreateDocumentModal({ onClose, onSubmit }: CreateDocumentModalPr
   return (
     <Modal
       onClose={onClose}
-      className="w-[480px] max-w-[95vw] overflow-hidden rounded-xl border border-gray-200 bg-white shadow-[0px_12px_24px_0px_rgba(15,23,42,0.07)]"
+      className="w-[480px] max-w-full overflow-hidden rounded-xl border border-gray-200 bg-white shadow-[0px_12px_24px_0px_rgba(15,23,42,0.07)]"
     >
       <div className="flex items-center justify-between px-4 pb-2 pt-3">
         <div className="flex items-center gap-2">

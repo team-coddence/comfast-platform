@@ -2,32 +2,42 @@ import { useState } from "react";
 import { X } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
 import { PLATFORM_ICON, PLATFORM_LABEL } from "@/features/dashboard/components/platformIconMap";
+import { getConnectUrl } from "@/features/accounts/accounts.api";
+import { toServerPlatforms } from "@/lib/platforms";
+import { errorMessage } from "@/lib/axios";
 import type { PlatformKey } from "@/features/dashboard/types";
 
 const PLATFORMS: PlatformKey[] = ["instagram", "facebook", "linkedin", "tiktok", "x"];
 
 interface ChoosePlatformModalProps {
   onClose: () => void;
-  // TODO: brancher sur le vrai flux OAuth (redirection vers la plateforme, callback, stockage du token).
-  onConnect?: (platform: PlatformKey) => void;
 }
 
-export function ChoosePlatformModal({ onClose, onConnect }: ChoosePlatformModalProps) {
+/** Redirige vers l'autorisation OAuth du réseau choisi (via Zernio) ; le retour se fait sur /accounts. */
+export function ChoosePlatformModal({ onClose }: ChoosePlatformModalProps) {
   const [selected, setSelected] = useState<PlatformKey | null>(null);
+  const [connecting, setConnecting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const handleConnect = () => {
+  const handleConnect = async () => {
     if (!selected) return;
-    onConnect?.(selected);
-    onClose();
+    setConnecting(true);
+    setError(null);
+    try {
+      window.location.assign(await getConnectUrl(toServerPlatforms([selected])[0]));
+    } catch (caught) {
+      setError(errorMessage(caught));
+      setConnecting(false);
+    }
   };
 
   return (
     <Modal
       onClose={onClose}
-      className="w-[620px] max-w-[95vw] overflow-hidden rounded-xl border border-gray-200 bg-white shadow-[0px_12px_24px_0px_rgba(15,23,42,0.07)]"
+      className="w-[620px] max-w-full overflow-hidden rounded-xl border border-gray-200 bg-white shadow-[0px_12px_24px_0px_rgba(15,23,42,0.07)]"
     >
       <div className="flex items-center justify-between px-5 pb-3 pt-4">
-        <p className="text-[15px] font-semibold text-gray-900">Choisi une plateforme</p>
+        <p className="text-[15px] font-semibold text-gray-900">Choisissez une plateforme</p>
         <button
           type="button"
           onClick={onClose}
@@ -38,7 +48,7 @@ export function ChoosePlatformModal({ onClose, onConnect }: ChoosePlatformModalP
         </button>
       </div>
 
-      <div className="grid grid-cols-5 gap-3 px-5 pb-5">
+      <div className="grid grid-cols-2 gap-3 px-5 pb-5 sm:grid-cols-3 md:grid-cols-5">
         {PLATFORMS.map((platform) => {
           const isSelected = selected === platform;
           return (
@@ -60,7 +70,13 @@ export function ChoosePlatformModal({ onClose, onConnect }: ChoosePlatformModalP
         })}
       </div>
 
-      <div className="flex items-center justify-between gap-4 bg-gray-900 px-5 py-4">
+      {error && (
+        <p role="alert" className="mx-5 mb-4 rounded-md bg-red-50 px-3 py-2 text-[13px] text-red-700">
+          {error}
+        </p>
+      )}
+
+      <div className="flex flex-col items-start gap-4 bg-gray-900 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <p className="text-[13px] font-semibold text-white">Connexion requise</p>
           <p className="text-[12px] text-white/60">
@@ -70,10 +86,10 @@ export function ChoosePlatformModal({ onClose, onConnect }: ChoosePlatformModalP
         <button
           type="button"
           onClick={handleConnect}
-          disabled={!selected}
+          disabled={!selected || connecting}
           className="shrink-0 rounded-full bg-white px-4 py-2 text-[13px] font-semibold text-gray-900 transition-opacity hover:opacity-90 disabled:opacity-40"
         >
-          Connecter mon compte
+          {connecting ? "Redirection…" : "Connecter mon compte"}
         </button>
       </div>
     </Modal>

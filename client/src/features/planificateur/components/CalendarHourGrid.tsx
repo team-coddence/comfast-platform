@@ -16,15 +16,17 @@ interface CalendarHourGridProps {
 
 export function CalendarHourGrid({ days, events, onCellClick }: CalendarHourGridProps) {
   return (
-    <div className="h-[571px] overflow-y-auto">
+    // Le défilement (vertical et horizontal) est géré par le conteneur parent dans CalendarWindow.
+    <div>
       {CALENDAR_HOURS.map((hour, hourIndex) => (
         // Même grille que CalendarDayHeader (grid-cols-[80px_repeat(7,...)]) : les colonnes
         // sont ainsi calculées une seule fois et restent alignées pixel pour pixel sur toute
         // la hauteur, au lieu d'un flex par ligne qui peut arrondir chacune différemment.
         <div key={hour} className="grid h-16 grid-cols-[80px_repeat(7,minmax(0,1fr))] border-b border-gray-200 last:border-b-0">
-          <p className="pl-4 pt-0 text-[11px] font-medium text-gray-500">{hour}</p>
+          <p className="sticky left-0 z-[1] bg-white pl-4 pt-0 text-[11px] font-medium text-gray-500">{hour}</p>
           {days.map((day, dayIndex) => {
-            const event = events.find((item) => item.date === dateToInputValue(day.date) && item.hourIndex === hourIndex);
+            const cellEvents = events.filter((item) => item.date === dateToInputValue(day.date) && item.hourIndex === hourIndex);
+            const event = cellEvents[0];
             return (
               <button
                 type="button"
@@ -35,8 +37,12 @@ export function CalendarHourGrid({ days, events, onCellClick }: CalendarHourGrid
                 }`}
               >
                 {event ? (
-                  <span className={`w-full truncate rounded px-2 py-1 text-[11px] font-medium ${KIND_STYLES[event.kind ?? "event"]}`}>
+                  <span
+                    title={cellEvents.map((item) => item.title).join("\n")}
+                    className={`w-full truncate rounded px-2 py-1 text-[11px] font-medium ${KIND_STYLES[event.kind ?? "event"]}`}
+                  >
                     {event.title}
+                    {cellEvents.length > 1 && <span className="ml-1 opacity-70">+{cellEvents.length - 1}</span>}
                   </span>
                 ) : (
                   <Plus className="size-3.5 text-gray-400 opacity-0 transition-opacity group-hover:opacity-40" />

@@ -1,10 +1,41 @@
-/** "17 Avr. 2026" */
+import avatarPlaceholder from "@/assets/avatar-placeholder.jpg";
+import { fromServerPlatforms } from "@/lib/platforms";
+import { formatDate, formatTime } from "@/lib/format";
+import type { Post, PostStatus } from "@/types/api";
+import type { ContentStatus, PlanningItem } from "@/features/dashboard/types";
+
+/** "17 avr. 2026" */
 export function formatTaskDate(date: Date): string {
-  const label = date.toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" });
-  return label.replace(/^(\d+ )(\p{L})/u, (_, day: string, letter: string) => day + letter.toUpperCase());
+  return formatDate(date);
 }
 
-/** "03:45 PM" */
+/** "15:45" */
 export function formatTaskTime(date: Date): string {
-  return date.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" });
+  return formatTime(date);
 }
+
+const STATUS: Record<PostStatus, ContentStatus> = {
+  published: "publie",
+  scheduled: "planifie",
+  failed: "echoue",
+  draft: "brouillon",
+};
+
+/** Titre affiché : le titre saisi, sinon la première ligne du texte. */
+export const postLabel = (post: Pick<Post, "title" | "content">) =>
+  post.title?.trim() || post.content.split("\n")[0].slice(0, 120);
+
+export const toPlanningItem = (post: Post): PlanningItem => {
+  const at = new Date(post.scheduledFor);
+  return {
+    id: post._id,
+    title: postLabel(post),
+    handle: post.user?.name ?? "Utilisateur supprimé",
+    avatar: post.user?.avatarUrl || avatarPlaceholder,
+    at: at.getTime(),
+    date: formatTaskDate(at),
+    time: formatTaskTime(at),
+    platforms: post.platforms.length ? fromServerPlatforms(post.platforms) : undefined,
+    status: STATUS[post.status],
+  };
+};

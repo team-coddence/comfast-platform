@@ -11,7 +11,7 @@ export function MetricCard({ icon: Icon, title, subtitle, value, badgeLabel, foo
     >
       <div className={`flex flex-col gap-5 p-5 ${dark ? "bg-black" : ""}`}>
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
+          <div className="flex min-w-0 items-center gap-2.5">
             <span
               className={`flex size-8 shrink-0 items-center justify-center rounded-lg ${
                 dark ? "bg-white/[0.13]" : "bg-gray-100"
@@ -19,9 +19,9 @@ export function MetricCard({ icon: Icon, title, subtitle, value, badgeLabel, foo
             >
               <Icon className={`size-4 ${dark ? "text-white" : "text-gray-900"}`} />
             </span>
-            <div className="flex flex-col gap-0.5">
-              <p className={`text-sm font-semibold whitespace-nowrap ${dark ? "text-white" : "text-gray-900"}`}>{title}</p>
-              <p className={`text-[11px] whitespace-nowrap ${dark ? "text-white/50" : "text-gray-500"}`}>{subtitle}</p>
+            <div className="flex min-w-0 flex-col gap-0.5">
+              <p className={`truncate text-sm font-semibold ${dark ? "text-white" : "text-gray-900"}`}>{title}</p>
+              <p className={`truncate text-[11px] ${dark ? "text-white/50" : "text-gray-500"}`}>{subtitle}</p>
             </div>
           </div>
           <div className="relative">
@@ -66,7 +66,7 @@ export function MetricCard({ icon: Icon, title, subtitle, value, badgeLabel, foo
       </div>
       {!dark && <div className="h-px w-full bg-gray-200" />}
       <button type="button" onClick={onFooterClick} className="flex w-full items-center justify-between px-5 py-2 hover:bg-gray-50">
-        <p className="text-[13px] font-medium whitespace-nowrap text-gray-500">{footerLabel}</p>
+        <p className="truncate text-[13px] font-medium text-gray-500">{footerLabel}</p>
         <ArrowRight className="size-3.5 shrink-0 text-gray-500" />
       </button>
     </div>

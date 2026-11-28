@@ -1,16 +1,11 @@
 import type { CalendarDay } from "@/features/planificateur/types";
 
-// Grille horaire complète (1h à minuit), au format affiché dans le design ("1 am", "2 am", ...).
-export const CALENDAR_HOURS = Array.from({ length: 24 }, (_, index) => {
-  const hourOfDay = (index + 1) % 24;
-  const period = hourOfDay < 12 ? "am" : "pm";
-  const hour12 = hourOfDay % 12 === 0 ? 12 : hourOfDay % 12;
-  return `${hour12} ${period}`;
-});
+// Grille horaire complète (1 h à minuit), au format 24 h français ("1 h", "13 h", ..., "0 h").
+export const CALENDAR_HOURS = Array.from({ length: 24 }, (_, index) => `${(index + 1) % 24} h`);
 
-const DAY_LABEL_FORMATTER = new Intl.DateTimeFormat("en-US", { weekday: "short" });
-const MONTH_LABEL_FORMATTER = new Intl.DateTimeFormat("en-US", { month: "long", year: "numeric" });
-const EVENT_DATE_FORMATTER = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric" });
+const DAY_LABEL_FORMATTER = new Intl.DateTimeFormat("fr-FR", { weekday: "short" });
+const MONTH_LABEL_FORMATTER = new Intl.DateTimeFormat("fr-FR", { month: "long", year: "numeric" });
+const EVENT_DATE_FORMATTER = new Intl.DateTimeFormat("fr-FR", { month: "short", day: "numeric", year: "numeric" });
 
 /** Les 7 jours de la semaine (dimanche → samedi) contenant "aujourd'hui + weekOffset semaines". */
 export function getWeekDays(weekOffset: number): CalendarDay[] {
@@ -27,26 +22,25 @@ export function getWeekDays(weekOffset: number): CalendarDay[] {
   });
 }
 
+/** "lun." */
 export function formatDayLabel(date: Date): string {
   return DAY_LABEL_FORMATTER.format(date);
 }
 
 /** Utilise le jeudi de la semaine (comme la norme ISO) pour décider du mois/année à afficher. */
 export function formatMonthLabel(days: CalendarDay[]): string {
-  return MONTH_LABEL_FORMATTER.format(days[4].date);
+  const label = MONTH_LABEL_FORMATTER.format(days[4].date);
+  return label.charAt(0).toUpperCase() + label.slice(1);
 }
 
-/** Ex: "Aug 19, 2026" — utilisé dans la popup de création d'événement. */
+/** Ex: "19 août 2026" — utilisé dans la popup de création d'événement. */
 export function formatEventDateLabel(date: Date): string {
   return EVENT_DATE_FORMATTER.format(date);
 }
 
-/** Ex: "2:00 AM" — dérivé du même index que CALENDAR_HOURS. */
+/** Ex: "02:00" — dérivé du même index que CALENDAR_HOURS. */
 export function formatEventTimeLabel(hourIndex: number): string {
-  const hourOfDay = (hourIndex + 1) % 24;
-  const period = hourOfDay < 12 ? "AM" : "PM";
-  const hour12 = hourOfDay % 12 === 0 ? 12 : hourOfDay % 12;
-  return `${hour12}:00 ${period}`;
+  return `${String((hourIndex + 1) % 24).padStart(2, "0")}:00`;
 }
 
 /** Index dans CALENDAR_HOURS correspondant à l'heure actuelle. */

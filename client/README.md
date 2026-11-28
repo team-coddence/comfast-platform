@@ -5,7 +5,7 @@ publications sur les réseaux sociaux (LinkedIn, Instagram, X…).
 
 ## Stack
 
-React 19 · TypeScript · Vite 8 · Tailwind CSS 4 · React Router 7 · Axios · lucide-react
+React 19 · TypeScript · Vite 8 · Tailwind CSS 4 · React Router 7 · TanStack Query 5 · Axios · lucide-react
 
 ## Démarrage
 
@@ -20,8 +20,9 @@ npm run dev
 L'application tourne sur <http://localhost:3000>. Le serveur de dev écoute sur
 `0.0.0.0`, donc elle est aussi joignable depuis le réseau local.
 
-> Le backend (`server/`) utilise lui aussi le port 3000 par défaut. Pour lancer
-> les deux en même temps, changez `PORT` dans `server/.env`.
+L'API (`server/`) tourne sur le port 4000 : en développement, Vite relaie
+`/api` vers `VITE_API_PROXY_TARGET` (par défaut `http://localhost:4000`), donc
+aucune configuration CORS n'est nécessaire.
 
 ## Scripts
 
@@ -34,26 +35,32 @@ L'application tourne sur <http://localhost:3000>. Le serveur de dev écoute sur
 
 ## Variables d'environnement
 
-| Variable       | Défaut | Rôle                          |
-| -------------- | ------ | ----------------------------- |
-| `VITE_API_URL` | `/api` | URL de base de l'API backend  |
+| Variable                | Défaut                  | Rôle |
+| ----------------------- | ----------------------- | ---- |
+| `VITE_API_URL`          | `/api/v1`               | URL de base de l'API |
+| `VITE_API_ORIGIN`       | *(même origine)*        | Origine de l'API pour la connexion Google, si elle est sur un autre domaine |
+| `VITE_API_PROXY_TARGET` | `http://localhost:4000` | Développement : cible du proxy `/api` |
 
-À définir dans un fichier `client/.env.local` (non versionné), par exemple :
-
-```bash
-VITE_API_URL=http://localhost:4000
-```
+Valeurs par défaut dans `.env.development` / `.env.production` ; surcharges
+locales dans `client/.env.local` (non versionné).
 
 ## Pages
 
-| Route            | Contenu                                                              |
-| ---------------- | -------------------------------------------------------------------- |
-| `/`              | Redirige vers `/dashboard`                                           |
-| `/dashboard`     | Tableau de bord : indicateurs, tableau des contenus, ajout de tâche  |
-| `/planificateur` | Calendrier de publication par grille horaire, création d'événements  |
-| `/analytics`     | À venir                                                              |
-| `/marketa-ai`    | À venir (assistant IA)                                               |
-| `/notifications` | À venir                                                              |
+| Route | Accès | Contenu |
+| ----- | ----- | ------- |
+| `/` | public | Landing : présentation, offres en FCFA, bouton « Se connecter » |
+| `/login`, `/register` | invité | Connexion, inscription (e-mail ou Google) |
+| `/forgot-password`, `/reset-password/:token` | invité | Mot de passe oublié |
+| `/verify-email/:token`, `/auth/callback`, `/invite/:token` | public | Confirmation d'adresse, retour Google, acceptation d'invitation |
+| `/dashboard` | connecté | Indicateurs, publications planifiées et publiées (création, modification, suppression) |
+| `/planificateur` | connecté | Calendrier hebdomadaire : publications, médias, absences |
+| `/marketa-ai` | connecté | Génération de publications par IA, puis planification |
+| `/accounts` | connecté | Comptes sociaux connectés (connexion OAuth via Zernio) |
+| `/notifications` | connecté | Notifications (lues / non lues) |
+| `/settings/:tab` | connecté | Profil, sécurité, membres et invitations, abonnement |
+| `/analytics` | connecté | Bientôt disponible |
+| `/admin/*` | super-admin | Vue d'ensemble, utilisateurs, abonnements, offres, configuration (SMTP) |
+| `*` | — | Pages 404 / 403 / 500 / maintenance |
 
 ## Structure
 
@@ -67,9 +74,10 @@ src/
 │   ├── marketa-ai/
 │   └── notifications/
 ├── layouts/        # DashboardLayout, Sidebar, Header, menus et popups globaux
-├── components/ui/  # Composants réutilisables (Button, Modal, Avatar, Skeleton…)
+├── components/ui/      # Atomes (Button, Field, Badge, Modal, ConfirmDialog, Toast, Skeleton…)
+├── components/shared/  # Gabarits (PageHeader, DataTable, EmptyState, ErrorState, Pagination, AuthLayout)
 ├── hooks/          # Hooks partagés entre plusieurs features
-├── lib/            # Configuration des librairies (instance Axios)
+├── lib/            # Client HTTP (jetons, rafraîchissement), React Query, formats FCFA / dates
 ├── utils/          # Fonctions utilitaires pures
 ├── types/          # Types partagés
 └── assets/         # Polices, icônes, logos, images
@@ -79,15 +87,17 @@ Ce qui ne sert qu'à une fonctionnalité reste dans son dossier `features/<nom>/
 ce qui est partagé va dans `components/ui/`, `hooks/` ou `utils/`.
 L'alias `@/` pointe vers `src/`.
 
-## État des données
+## Données et authentification
 
-Le front n'est pas encore branché au backend. Les fichiers `features/*/api/*.api.ts`
-renvoient des données en mémoire, et le hook `useSimulatedLoading` simule un temps
-de chargement pour afficher les squelettes.
+Toutes les pages lisent l'API `/api/v1` via le client unique `src/lib/axios.ts` :
+il ajoute le jeton d'accès et l'en-tête `X-Workspace-Id` de l'espace actif,
+rafraîchit la session une fois sur une réponse 401, puis déconnecte si le
+rafraîchissement échoue. Les erreurs sont normalisées en `ApiError`
+(`code`, `message` en français, `details` par champ).
 
-Pour brancher une fonctionnalité, remplacez les fonctions de son fichier
-`*.api.ts` par de vrais appels via l'instance `api` de `src/lib/axios.ts`. Les
-composants ne dépendent que des signatures de ces fonctions.
+Les données passent par TanStack Query (`queryKey` par ressource) ; chaque
+page gère les états chargement (squelette), vide, erreur (« Réessayer ») et
+confirme les créations / modifications / suppressions par un toast.
 
 ## Déploiement (Vercel)
 

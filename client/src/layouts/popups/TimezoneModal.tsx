@@ -1,14 +1,18 @@
 import { useState } from "react";
 import { Globe, X } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
+import { useToast } from "@/components/ui/useToast";
+import { updateMe } from "@/features/auth/auth.api";
+import { useAuth } from "@/features/auth/useAuth";
+import { errorMessage } from "@/lib/axios";
 
 const DISMISSED_KEY = "comfast:timezone-modal-dismissed";
 
 function detectTimezone(): string {
   try {
-    return Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/Paris";
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || "Africa/Porto-Novo";
   } catch {
-    return "Europe/Paris";
+    return "Africa/Porto-Novo";
   }
 }
 
@@ -20,10 +24,16 @@ function wasDismissed(): boolean {
   }
 }
 
-/** Popup auto-affiché une fois (par navigateur) pour proposer d'aligner le fuseau horaire du compte. */
+/**
+ * Proposé quand le fuseau du navigateur diffère de celui du compte, une fois par
+ * navigateur (« Ne plus afficher ce message »).
+ */
 export function TimezoneModal() {
+  const { user, setUser } = useAuth();
+  const toast = useToast();
   const [open, setOpen] = useState(() => !wasDismissed());
   const [dontAskAgain, setDontAskAgain] = useState(false);
+  const [saving, setSaving] = useState(false);
   const timezone = detectTimezone();
 
   const dismiss = () => {
@@ -37,20 +47,23 @@ export function TimezoneModal() {
     }
   };
 
-  const handleUpdate = () => {
-    // TODO: persister le fuseau horaire choisi côté API/paramètres utilisateur.
+  const handleUpdate = async () => {
+    setSaving(true);
     try {
-      localStorage.setItem(DISMISSED_KEY, "true");
-    } catch {
-      // Stockage indisponible.
+      setUser(await updateMe({ timezone }));
+      toast.success(`Fuseau horaire réglé sur ${timezone}.`);
+      setOpen(false);
+    } catch (error) {
+      toast.error(errorMessage(error));
+    } finally {
+      setSaving(false);
     }
-    setOpen(false);
   };
 
-  if (!open) return null;
+  if (!open || !user || user.timezone === timezone) return null;
 
   return (
-    <Modal onClose={dismiss} className="w-[420px] max-w-[95vw] overflow-hidden rounded-xl bg-white shadow-2xl">
+    <Modal onClose={dismiss} label="Fuseau horaire" className="w-[420px] max-w-full overflow-hidden rounded-xl bg-white shadow-2xl">
       <div className="flex items-start justify-between px-5 pt-4">
         <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-gray-100">
           <Globe className="size-4 text-gray-700" />
@@ -69,7 +82,7 @@ export function TimezoneModal() {
         <p className="text-[14px] font-semibold text-gray-900">Paramétrer le fuseau horaire sur {timezone}</p>
         <p className="text-[12px] text-gray-500">
           Souhaitez-vous choisir le fuseau horaire de votre emplacement actuel ? Vous pourrez le mettre à jour
-          ultérieurement dans les <span className="text-gray-700 underline">paramètres</span>.
+          ultérieurement dans les <span className="text-gray-700 underline">paramètres</span>. Fuseau actuel du compte : {user.timezone}.
         </p>
 
         <label className="flex items-center gap-2 text-[12px] text-gray-600">
@@ -88,14 +101,15 @@ export function TimezoneModal() {
             onClick={dismiss}
             className="rounded-md border border-gray-200 px-3.5 py-2 text-[13px] font-medium text-gray-700 hover:bg-gray-50"
           >
-            Don't update
+            Ne pas modifier
           </button>
           <button
             type="button"
             onClick={handleUpdate}
-            className="rounded-md bg-gray-900 px-3.5 py-2 text-[13px] font-semibold text-white hover:bg-gray-800"
+            disabled={saving}
+            className="rounded-md bg-gray-900 px-3.5 py-2 text-[13px] font-semibold text-white hover:bg-gray-800 disabled:opacity-40"
           >
-            Update timezone
+            Mettre à jour
           </button>
         </div>
       </div>

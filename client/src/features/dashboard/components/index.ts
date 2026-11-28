@@ -1,3 +1,4 @@
+export { ContentCard } from "@/features/dashboard/components/ContentCard";
 export { ContentTable } from "@/features/dashboard/components/ContentTable";
 export { ContentTableRow } from "@/features/dashboard/components/ContentTableRow";
 export { DashboardHeader } from "@/features/dashboard/components/DashboardHeader";

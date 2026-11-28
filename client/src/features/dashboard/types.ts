@@ -14,7 +14,7 @@ export interface MetricCard {
 
 export type PlatformKey = "x" | "instagram" | "gallery" | "linkedin" | "facebook" | "tiktok";
 
-export type ContentStatus = "publie" | "planifie" | "echoue";
+export type ContentStatus = "publie" | "planifie" | "echoue" | "brouillon";
 
 export interface PlanningItem {
   id: string;

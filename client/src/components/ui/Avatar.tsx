@@ -34,7 +34,7 @@ export function Avatar({ name, src, size = "md" }: AvatarProps) {
   return (
     <div
       title={name}
-      className={`flex shrink-0 items-center justify-center rounded-full bg-indigo-600 font-medium text-white ${SIZE_CLASSES[size]}`}
+      className={`flex shrink-0 items-center justify-center rounded-full bg-gray-900 font-medium text-white ${SIZE_CLASSES[size]}`}
     >
       {getInitials(name)}
     </div>

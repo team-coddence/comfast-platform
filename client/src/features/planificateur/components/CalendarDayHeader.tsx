@@ -10,8 +10,8 @@ export function CalendarDayHeader({ days }: CalendarDayHeaderProps) {
     // Grille partagée avec CalendarHourGrid (mêmes colonnes) pour que les traits verticaux
     // restent parfaitement alignés sur toute la hauteur, au lieu d'un flex par ligne qui peut
     // arrondir chaque rangée différemment et faire "sauter" les traits.
-    <div className="grid h-11 grid-cols-[80px_repeat(7,minmax(0,1fr))] border-b border-gray-200">
-      <div className="flex flex-col justify-center gap-0.5 pl-4 text-gray-500">
+    <div className="sticky top-0 z-[2] grid h-11 grid-cols-[80px_repeat(7,minmax(0,1fr))] border-b border-gray-200 bg-white">
+      <div className="sticky left-0 z-[1] flex flex-col justify-center gap-0.5 bg-white pl-4 text-gray-500">
         <p className="text-[10px] font-bold">+ GMT</p>
         <p className="truncate text-[9px]">Toute la journée</p>
       </div>

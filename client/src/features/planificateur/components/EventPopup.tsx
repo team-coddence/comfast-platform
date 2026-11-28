@@ -5,6 +5,7 @@ import { PlatformPicker } from "@/features/planificateur/components/PlatformPick
 import { dateToInputValue, hourIndexToTimeInputValue, timeInputValueToHourIndex } from "@/features/planificateur/constants";
 import type { CalendarDay, EventKind } from "@/features/planificateur/types";
 import type { PlatformKey } from "@/features/dashboard/types";
+import { errorMessage } from "@/lib/axios";
 
 const TABS: { key: EventKind; label: string }[] = [
   { key: "event", label: "Évènement" },
@@ -25,6 +26,8 @@ export interface EventPopupSubmitInput {
   platforms: PlatformKey[];
   date: string;
   hourIndex: number;
+  allDay: boolean;
+  files: File[];
 }
 
 interface EventPopupProps {
@@ -32,7 +35,7 @@ interface EventPopupProps {
   initialDayIndex: number;
   initialHourIndex: number;
   onClose: () => void;
-  onSubmit: (input: EventPopupSubmitInput) => void;
+  onSubmit: (input: EventPopupSubmitInput) => Promise<void>;
 }
 
 export function EventPopup({ days, initialDayIndex, initialHourIndex, onClose, onSubmit }: EventPopupProps) {
@@ -44,6 +47,8 @@ export function EventPopup({ days, initialDayIndex, initialHourIndex, onClose, o
   const [hourIndex, setHourIndex] = useState(initialHourIndex);
   const [allDay, setAllDay] = useState(false);
   const [mediaFiles, setMediaFiles] = useState<File[]>([]);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const togglePlatform = (platform: PlatformKey) => {
     setPlatforms((current) =>
@@ -51,15 +56,26 @@ export function EventPopup({ days, initialDayIndex, initialHourIndex, onClose, o
     );
   };
 
-  const handleSubmit = () => {
-    if (!title.trim()) return;
-    onSubmit({ kind: activeTab, title: title.trim(), content: content.trim(), platforms, date, hourIndex });
+  // Une publication a besoin d'au moins un réseau ; une absence, non.
+  const needsPlatform = activeTab !== "absence" && platforms.length === 0;
+  const canSubmit = Boolean(title.trim()) && !needsPlatform && !submitting;
+
+  const handleSubmit = async () => {
+    if (!canSubmit) return;
+    setSubmitting(true);
+    setError(null);
+    try {
+      await onSubmit({ kind: activeTab, title: title.trim(), content: content.trim(), platforms, date, hourIndex, allDay, files: mediaFiles });
+    } catch (caught) {
+      setError(errorMessage(caught));
+      setSubmitting(false);
+    }
   };
 
   return (
     <Modal
       onClose={onClose}
-      className="w-[480px] overflow-hidden rounded-xl border border-gray-200 bg-white shadow-[0px_12px_24px_0px_rgba(15,23,42,0.07)]"
+      className="w-[480px] max-w-full overflow-hidden rounded-xl border border-gray-200 bg-white shadow-[0px_12px_24px_0px_rgba(15,23,42,0.07)]"
     >
       <div className="flex items-center justify-between px-3 pb-1.5 pt-3">
         <div className="flex items-center gap-1">
@@ -99,7 +115,7 @@ export function EventPopup({ days, initialDayIndex, initialHourIndex, onClose, o
           />
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <input
             type="date"
             value={date}
@@ -120,7 +136,7 @@ export function EventPopup({ days, initialDayIndex, initialHourIndex, onClose, o
           <>
             <PlatformPicker selected={platforms} onToggle={togglePlatform} />
 
-            <div className="flex items-center gap-1 text-[12px] whitespace-nowrap">
+            <div className="flex flex-wrap items-center gap-1 text-[12px] whitespace-nowrap">
               <span className="text-[#6b6b6b]">Toute la journée</span>
               <span className="text-gray-400">·</span>
               <span className="text-[#6b6b6b]">Fuseau horaire</span>
@@ -142,7 +158,7 @@ export function EventPopup({ days, initialDayIndex, initialHourIndex, onClose, o
               <button
                 type="button"
                 onClick={handleSubmit}
-                disabled={!title.trim()}
+                disabled={!canSubmit}
                 aria-label="Créer l'événement"
                 className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[#01af3e] text-white transition-opacity hover:opacity-90 disabled:opacity-40"
               >
@@ -154,6 +170,7 @@ export function EventPopup({ days, initialDayIndex, initialHourIndex, onClose, o
 
         {activeTab === "media" && (
           <>
+            <PlatformPicker selected={platforms} onToggle={togglePlatform} />
             <label className="flex w-full cursor-pointer flex-col items-center gap-2 rounded-md border border-dashed border-gray-300 bg-gray-50 px-4 py-6 text-center hover:bg-gray-100">
               <Paperclip className="size-5 text-gray-400" />
               <span className="text-[13px] text-gray-500">Glissez-déposez des fichiers ou cliquez pour parcourir</span>
@@ -161,6 +178,7 @@ export function EventPopup({ days, initialDayIndex, initialHourIndex, onClose, o
                 type="file"
                 multiple
                 accept="image/*,video/*"
+                aria-label="Fichier à publier"
                 className="hidden"
                 onChange={(event) => setMediaFiles(Array.from(event.target.files ?? []))}
               />
@@ -177,7 +195,7 @@ export function EventPopup({ days, initialDayIndex, initialHourIndex, onClose, o
             <button
               type="button"
               onClick={handleSubmit}
-              disabled={!title.trim()}
+              disabled={!canSubmit}
               className="flex w-full items-center justify-center rounded-md bg-[#01af3e] py-2.5 text-[13px] font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-40"
             >
               Planifier le média
@@ -209,7 +227,7 @@ export function EventPopup({ days, initialDayIndex, initialHourIndex, onClose, o
             <button
               type="button"
               onClick={handleSubmit}
-              disabled={!title.trim()}
+              disabled={!canSubmit}
               className="flex w-full items-center justify-center rounded-md bg-[#01af3e] py-2.5 text-[13px] font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-40"
             >
               Marquer comme absent
@@ -217,6 +235,12 @@ export function EventPopup({ days, initialDayIndex, initialHourIndex, onClose, o
           </>
         )}
       </div>
+
+      {(error || (needsPlatform && title.trim())) && (
+        <p role={error ? "alert" : undefined} className={`mx-4 mb-4 rounded-md px-3 py-2 text-[13px] ${error ? "bg-red-50 text-red-700" : "bg-gray-50 text-gray-500"}`}>
+          {error ?? "Choisissez au moins un réseau social."}
+        </p>
+      )}
 
       <div className="h-px w-full bg-gray-200" />
 
