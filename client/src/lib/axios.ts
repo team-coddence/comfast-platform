@@ -61,8 +61,18 @@ const AUTH_ROUTES = ["/auth/login", "/auth/register", "/auth/token/refresh", "/a
 
 type RetriableConfig = InternalAxiosRequestConfig & { _retried?: boolean };
 
+// Si l'API n'est pas joignable derrière /api (hébergeur statique sans
+// redirection), le serveur renvoie la page HTML de l'application avec un 200 :
+// on le traite comme une erreur plutôt que de passer du HTML aux composants.
+const isJson = (contentType: unknown) => typeof contentType === "string" && contentType.includes("application/json");
+
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    if (response.status !== 204 && response.data !== "" && !isJson(response.headers["content-type"])) {
+      throw new ApiError(0, "api_unreachable", "Le serveur de l'application est injoignable pour le moment. Réessayez dans quelques minutes.");
+    }
+    return response;
+  },
   async (error: AxiosError<{ error?: { code?: string; message?: string; details?: Record<string, unknown> } }>) => {
     const config = error.config as RetriableConfig | undefined;
     const status = error.response?.status ?? 0;
