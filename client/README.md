@@ -29,6 +29,7 @@ aucune configuration CORS n'est nécessaire.
 | Commande          | Rôle                                                  |
 | ----------------- | ----------------------------------------------------- |
 | `npm run dev`     | Serveur de développement avec rechargement à chaud    |
+| `npm run dev:mock` | Le même, sur l'API simulée : sans serveur ni base (voir plus bas) |
 | `npm run build`   | Vérification TypeScript puis build de production (`dist/`) |
 | `npm run preview` | Sert le build de production en local                 |
 | `npm run lint`    | Analyse ESLint                                        |
@@ -99,6 +100,36 @@ Les données passent par TanStack Query (`queryKey` par ressource) ; chaque
 page gère les états chargement (squelette), vide, erreur (« Réessayer ») et
 confirme les créations / modifications / suppressions par un toast.
 
+## API simulée (front seul)
+
+`npm run dev:mock` lance le front sans API : `src/mocks` remplace le transport
+du client HTTP (adaptateur axios) et rejoue les routes `/api/v1` sur une base
+fictive, avec les mêmes réponses, codes d'erreur, rôles et quotas que le
+serveur. Tout est dynamique : créations, modifications et suppressions sont
+gardées dans le `localStorage` du navigateur, les publications planifiées
+passent « en ligne » à leur heure (avec notification), les invitations, les
+demandes d'abonnement et leur activation par le super-admin fonctionnent.
+
+Le jeu de départ reproduit `npm run seed` du serveur ; mot de passe de tous les
+comptes : `Comfast2026`.
+
+| Compte | Rôle |
+| ------ | ---- |
+| `aicha.houngbedji@demo.comfast.app` | propriétaire de l'Agence Wémè Digital (offre Professional) |
+| `koffi.adjovi@demo.comfast.app` | éditeur de l'agence |
+| `rachidatou.bio@demo.comfast.app` | lecteur de l'agence |
+| `sena.dossou@demo.comfast.app` | demande d'offre Organization en attente |
+| `admin@comfast.app` | super-admin (`/admin`) |
+
+La pastille « API simulée » en bas de l'écran rappelle ces comptes et remet la
+base à zéro. Les e-mails (confirmation, mot de passe oublié, invitation)
+s'affichent dans la console du navigateur ; la connexion d'un réseau social et
+Marketa AI sont simulées. Latence par requête : `VITE_MOCK_DELAY` dans
+`.env.mock`.
+
+Le code de `src/mocks` n'est chargé que si `VITE_MOCK_API=true` : il n'entre pas
+dans le build de production.
+
 ## Déploiement (Vercel)
 
 | Réglage          | Valeur          |
@@ -114,3 +145,8 @@ renvoyer une 404.
 
 Une fois l'API déployée, ajoutez `VITE_API_URL` dans les variables
 d'environnement du projet Vercel.
+
+Les déploiements de **preview** (toute branche autre que `main`) tournent sur
+l'API simulée : `vite.config.ts` l'active quand `VERCEL_ENV=preview`, car le
+CORS de l'API n'autorise que l'origine de production. La production reste
+branchée sur la vraie API.

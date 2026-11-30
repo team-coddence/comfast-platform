@@ -7,6 +7,7 @@ node_modules
 # Client build-time settings: public values only (VITE_* ends up in the bundle).
 !client/.env.development
 !client/.env.production
+!client/.env.mock
 *.pem
 *.key
 *.p12

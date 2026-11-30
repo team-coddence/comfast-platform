@@ -7,12 +7,16 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "");
   // L'API tourne sur 4000 en local (le port 8000 est souvent déjà pris).
   const apiTarget = env.VITE_API_PROXY_TARGET || "http://localhost:4000";
+  // Les déploiements de preview Vercel tournent sur l'API simulée (src/mocks) :
+  // le CORS de l'API n'autorise que l'origine de production.
+  const previewOnVercel = process.env.VERCEL_ENV === "preview";
 
   return {
     plugins: [
       react(),
       tailwindcss(),
     ],
+    define: previewOnVercel ? { "import.meta.env.VITE_MOCK_API": JSON.stringify("true") } : undefined,
     resolve: {
       alias: {
         "@": path.resolve(import.meta.dirname, "./src"),

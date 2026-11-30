@@ -9,7 +9,14 @@ import { notifySessionExpired, session } from "@/lib/session";
 
 export const API_URL = import.meta.env.VITE_API_URL ?? "/api/v1";
 
-export const api = axios.create({ baseURL: API_URL });
+// VITE_MOCK_API=true (npm run dev:mock) : les requêtes sont servies par l'API
+// simulée de src/mocks, chargée à la demande pour rester hors du build normal.
+const adapter =
+  import.meta.env.VITE_MOCK_API === "true"
+    ? (config: InternalAxiosRequestConfig) => import("@/mocks/adapter").then(({ mockAdapter }) => mockAdapter(config))
+    : undefined;
+
+export const api = axios.create({ baseURL: API_URL, adapter });
 
 export class ApiError extends Error {
   status: number;
@@ -49,7 +56,7 @@ const refreshAccess = async (): Promise<string | null> => {
   if (!refresh) return null;
   try {
     // Plain axios: this call must not go through the interceptors below.
-    const { data } = await axios.post(`${API_URL}/auth/token/refresh`, { refresh });
+    const { data } = await axios.post(`${API_URL}/auth/token/refresh`, { refresh }, { adapter });
     session.setTokens(data);
     return data.access as string;
   } catch {
